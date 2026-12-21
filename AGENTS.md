@@ -18,7 +18,9 @@ Do not forward summaries, excuses, or chain-of-thought from the builder to the a
 2. The frozen spec, issue, or acceptance criteria.
 3. Test, lint, and type-check output.
 
-The builder records any non-obvious invariant, with its evidence, in a code comment, test, or spec. An unwritten invariant is one the auditor will delete.
+A review request goes in a fresh user message in a new session, never as a follow-up in the builder's own thread.
+
+The builder records any non-obvious invariant, with its evidence, in a code comment, test, or spec. An unwritten invariant is one the auditor may flag for removal.
 
 ### Reset triggers
 

@@ -8,7 +8,7 @@ That gap is the whole subject of this repo. The observation is mine and it is an
 
 Weights stay frozen during a session. Nothing is trained. What changes is the context window: repository structure, project rules, failed attempts, compiler errors, and the agent's own earlier reasoning pile up and condition every next token.
 
-An agent is **context-fitted** when that pile has grown specific enough that its decisions diverge from what the same model would do cold, with a short prompt and a single file.
+An agent is **context-fitted** when that pile has grown specific enough that its decisions diverge from what the same model would do cold, with a short prompt and a single file. It is a descriptive label. There is no measure of it yet, only proxies like session length, context size, and how often an agent repeats its own earlier assumptions.
 
 The term borrows from overfitting on purpose. Under-fitted, well-fitted, over-fitted. The mapping is useful, not exact. A model can be context-fitted without any gradient step, and the state resets the moment the window does.
 
@@ -21,7 +21,7 @@ The term borrows from overfitting on purpose. Under-fitted, well-fitted, over-fi
 | Deeply fitted (saturated) | Full traversal, long debug logs | Mastery of tangled cross-file code | Confirmation bias, defends earlier mistakes | Hard multi-file debugging |
 | Over-fitted (pathological) | Failed attempts, stale logs, rationalizations | Almost none | Tunnel vision, patches symptoms | Nothing. Reset the session. |
 
-The boundaries are fuzzy. You usually cannot tell which row you are in until something goes wrong, which is why the table is better for diagnosis than for planning. "Cold" also does not mean unbiased. It means less attached to this repo. The model keeps its training priors either way.
+The boundaries are fuzzy. You usually cannot tell which row you are in until something goes wrong, which is why the table is better for diagnosis than for planning. The strengths and failure modes are expectations, not measurements. "Cold" also does not mean unbiased. It means less attached to this repo. The model keeps its training priors either way.
 
 ## Four proposed causes
 
@@ -33,20 +33,22 @@ The fitted agent also remembers why a weird guard clause exists, because it saw 
 
 Then there is sunk cost. The agent's own prior reasoning sits in the window, and autoregressive generation treats earlier conclusions as likely premises. It defends the abstraction it wrote this morning.
 
-Attention dilutes last. Long sessions fill the window with local patterns, and the system prompt gets a smaller share of attention with every turn. Repo habits start to outweigh instructions.
+Attention may dilute last. Long sessions fill the window with local patterns, and the system prompt gets a smaller share of attention with every turn. Repo habits start to outweigh instructions.
 
 ## What the evidence says
 
-There is one directly relevant study I know of: "Cross-Context Review: Improving LLM Output Quality by Separating Production and Review Sessions" (Song Tae-Eun, arXiv:2603.12123). The setup: 30 synthetic artifacts written in Korean, 150 planted errors, Claude Opus 4.6, four review setups, three runs. The same-session baseline uses two of those runs, after one was excluded for uncertain provenance.
+There is one directly relevant study I know of: "Cross-Context Review: Improving LLM Output Quality by Separating Production and Review Sessions" (Song Tae-Eun, arXiv:2603.12123). The setup: 30 synthetic artifacts written in Korean, 150 planted errors, Claude Opus 4.6, four review setups, three runs. The single same-session review condition uses two of those runs, after one was excluded for uncertain provenance.
 
 What it found, in its updated version:
 
 - A second review in a fresh session beat a second review in the same session. The gap recurred across runs (Holm-adjusted p=0.004).
-- Read that as association, not proof of cause. The two conditions also differed in review language (English vs Korean) and in what the reviewer was given (the artifact alone vs the full conversation). The records have no raw model output either, so treat the baseline runs as unverified.
-- A fresh-session review did not clearly beat a single same-session review (p=0.26) or a subagent review that knows the original prompt (p=0.057).
+- Read that as association, not proof of cause. Review language differed (English vs Korean), and the matching script compares English findings against Korean ground truth, which may under-credit them. The reviewer was also given the artifact alone rather than the full conversation. A separate condition supplied the original request and did not score higher, but that does not rule out request visibility for the fresh-session vs same-session comparison. No condition kept raw model output, and the paper treats the remaining baseline runs as unverified.
+- One fresh review has not been shown to beat one same-session review (p=0.26) or a subagent review that knows the original prompt (p=0.057).
 - Absolute scores were low all around. The best F1 was 28.6%.
 
-The first version of that paper reported wider wins from one run. The update withdrew them. That is the pattern this repo warns about, whatever the cause.
+The first version of that paper reported wider wins from one run. The update withdrew them.
+
+A competing explanation for the same gain: in a fresh session the artifact arrives in a user turn, and models judge their own prior output more leniently when it sits in their own assistant turn ("Self-Attribution Bias", arXiv:2603.04582). That bias shows up without a long session, so some of the gain may come from losing authorship rather than from clearing context. The CCR design does not separate the two.
 
 A follow-up by the same author, "When Does a Second Model Help?" (arXiv:2610.01471), found that fresh-session and cross-model reviewers catch partly different errors (Jaccard 41.2%), and it does not establish that a cross-model reviewer beats fresh-session review in F1.
 
@@ -54,11 +56,15 @@ What this does not cover: other models, real bugs rather than planted ones, long
 
 ## Test it on your repo
 
-1. Get 20 or 30 diffs with known bugs. Plant the bugs yourself in sessions you keep, or log real sessions from now on and label their bugs later. A diff from your history usually arrives without the session that produced it.
-2. Fix the model, the prompt, the review format, and the temperature.
-3. Review each diff twice: once in the session that produced it, once in a fresh session with only the artifact.
-4. Run each condition three times.
-5. Decide before you start what counts: bugs caught and false alarms.
+This is a local check, not a benchmark.
+
+1. Use logged real bugs where you can. If you plant them, do it in a session you keep.
+2. Hold the prompt and the language fixed across conditions.
+3. Give the reviewer what [AGENTS.md](AGENTS.md) gives the auditor: the diff, the spec, and the test output. No conversation history.
+4. Review each diff twice: once in the session that produced it, once in a fresh session.
+5. Run each condition three times, and decide before you start what counts: bugs caught and false alarms.
+
+To separate context from authorship, cross three variables: who wrote the diff (you vs someone else), how it is presented (in the producing session vs a fresh user turn), and how long the producing session ran (short vs long). If authorship drives the gain, fresh review should help even on code you did not write. If context drives it, the gain should grow with session length.
 
 If the fresh reviewer wins on both, you have a local reason to keep the split. If it only wins on catches and loses on false alarms, you have a trade-off to argue about.
 
