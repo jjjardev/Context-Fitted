@@ -16,7 +16,7 @@ The term borrows from overfitting on purpose. Under-fitted, well-fitted, over-fi
 
 | State | What sits in context | Strength | Failure mode | Good for |
 |---|---|---|---|---|
-| Under-fitted (cold) | System prompt, one file or diff | Distance from local habits, strict standards | Ignores local idioms, breaks cross-module conventions | Review, security audit, spec checks |
+| Under-fitted (cold) | System prompt, one file or diff | Distance from local habits | Ignores local idioms, breaks cross-module conventions | Review, security audit, spec checks |
 | Well-fitted (grounded) | Repo map, frozen spec, core interfaces | Architectural alignment, clean reuse | Blind to the repo's own bad patterns | Feature design, scoped implementation |
 | Deeply fitted (saturated) | Full traversal, long debug logs | Mastery of tangled cross-file code | Confirmation bias, defends earlier mistakes | Hard multi-file debugging |
 | Over-fitted (pathological) | Failed attempts, stale logs, rationalizations | Almost none | Tunnel vision, patches symptoms | Nothing. Reset the session. |
@@ -37,27 +37,28 @@ Attention dilutes last. Long sessions fill the window with local patterns, and t
 
 ## What the evidence says
 
-There is one directly relevant study I know of: "Cross-Context Review: Improving LLM Output Quality by Separating Production and Review Sessions" (Song Tae-Eun, arXiv:2603.12123). Thirty artifacts, 150 planted errors, four review setups, one model, three runs.
+There is one directly relevant study I know of: "Cross-Context Review: Improving LLM Output Quality by Separating Production and Review Sessions" (Song Tae-Eun, arXiv:2603.12123). The setup: 30 synthetic artifacts written in Korean, 150 planted errors, Claude Opus 4.6, four review setups, three runs. The same-session baseline uses two of those runs, after one was excluded for uncertain provenance.
 
 What it found, in its updated version:
 
-- A second review in a fresh session beat a second review in the same session. That comparison held across runs (Holm-adjusted p=0.004).
+- A second review in a fresh session beat a second review in the same session. The gap recurred across runs (Holm-adjusted p=0.004).
+- Read that as association, not proof of cause. The two conditions also differed in review language (English vs Korean) and in what the reviewer was given (the artifact alone vs the full conversation). The records have no raw model output either, so treat the baseline runs as unverified.
 - A fresh-session review did not clearly beat a single same-session review (p=0.26) or a subagent review that knows the original prompt (p=0.057).
 - Absolute scores were low all around. The best F1 was 28.6%.
 
-The first version of that paper reported wider wins. They came from one run. That is the exact failure mode this repo is about, a session defending its own result, and it is worth saying that the evidence for the whole idea is thinner than the story.
+The first version of that paper reported wider wins from one run. The update withdrew them. That is the pattern this repo warns about, whatever the cause.
+
+A follow-up by the same author, "When Does a Second Model Help?" (arXiv:2610.01471), found that fresh-session and cross-model reviewers catch partly different errors (Jaccard 41.2%), and it does not establish that a cross-model reviewer beats fresh-session review in F1.
 
 What this does not cover: other models, real bugs rather than planted ones, long multi-file sessions, and anything about "building better features". Nobody has shown that a fitted agent writes better code. Plenty of people suspect it.
 
 ## Test it on your repo
 
-The clean version of the experiment:
-
-1. Collect 20 or 30 diffs with known bugs, ideally real ones from your history.
+1. Get 20 or 30 diffs with known bugs. Plant the bugs yourself in sessions you keep, or log real sessions from now on and label their bugs later. A diff from your history usually arrives without the session that produced it.
 2. Fix the model, the prompt, the review format, and the temperature.
-3. Review each diff twice: once in the session that produced it, once in a fresh session with only the artifacts.
+3. Review each diff twice: once in the session that produced it, once in a fresh session with only the artifact.
 4. Run each condition three times.
-5. Count bugs caught and false alarms, and decide those two numbers before you start.
+5. Decide before you start what counts: bugs caught and false alarms.
 
 If the fresh reviewer wins on both, you have a local reason to keep the split. If it only wins on catches and loses on false alarms, you have a trade-off to argue about.
 

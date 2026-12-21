@@ -8,7 +8,7 @@ This repo runs an explicit builder/auditor split. Keep local mastery where it he
 
 **Builder (primary session).** Plans, implements, refactors, debugs. Reads the repo, the spec, related modules, and its own logs. Should stay well-fitted: enough context to match local conventions, not so much that it stops questioning them.
 
-**Auditor (isolated sub-agent).** Reviews diffs, hunts edge cases, checks security, verifies the spec. Starts with zero history from the builder. Sees artifacts only.
+**Auditor (isolated sub-agent).** Reviews diffs, hunts edge cases, checks security, verifies the spec. Starts with zero history from the builder. May read the repository, but never the builder's conversation.
 
 ### Handoff rule
 
@@ -17,6 +17,8 @@ Do not forward summaries, excuses, or chain-of-thought from the builder to the a
 1. The git diff or changed files.
 2. The frozen spec, issue, or acceptance criteria.
 3. Test, lint, and type-check output.
+
+The builder records any non-obvious invariant, with its evidence, in a code comment, test, or spec. An unwritten invariant is one the auditor will delete.
 
 ### Reset triggers
 
@@ -29,9 +31,9 @@ Pause and de-fit when any of these show up:
 Recovery:
 
 1. Write verified progress and open blockers into files or the spec.
-2. Drop the session.
-3. Start fresh from the files.
+2. Stop and ask the user or orchestrator to start a new session.
+3. In the new session, start from the files only.
 
 ### Scope note
 
-The auditor's findings are advisory. The builder or the human decides. A cold agent can be confidently wrong about local invariants, and the spec is the tiebreaker.
+The auditor's findings are advisory. The builder or the human decides. A cold agent can be confidently wrong about local invariants, and the spec is the tiebreaker. If the spec is missing or contradicts the code, ask the human instead of picking a side.
