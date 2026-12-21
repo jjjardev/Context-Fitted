@@ -58,13 +58,13 @@ What this does not cover: other models, real bugs rather than planted ones, long
 
 This is a local check, not a benchmark.
 
-1. Use logged real bugs where you can. If you plant bugs, insert them after the producing session ends, using a script or a separate session, so neither reviewer sees which lines were changed. The producing session's history will then not quite match the diff; report that as a limit.
+1. Use only bugs the producing session wrote itself, found by hidden tests or later logged failures. Do not plant bugs: the producing session can spot changes by comparing them with its history.
 2. Hold the prompt and the language fixed across conditions.
 3. Give the reviewer what [AGENTS.md](AGENTS.md) gives the auditor: the diff, the spec, and the test output. No conversation history.
 4. Review each diff twice: once in the session that produced it, once in a fresh session.
 5. Run each condition three times, and decide before you start what counts: bugs caught and false alarms.
 
-To separate context from authorship, cross three variables: who wrote the diff (the reviewing model vs another model), how it is presented (in the producing session vs a fresh user turn), and how long the producing session ran (short vs long). If authorship drives the gain, fresh review should help much less on code the reviewing model did not write. If context drives it, the gain should remain on that code and grow with session length.
+To separate context from authorship, cross three variables: who wrote the diff (the reviewing model vs another model), how it is presented (in the producing session vs a fresh user turn), and how long the producing session ran (short vs long). For code another model wrote, replay that model's transcript to the reviewing model as its own prior turns. This tests apparent authorship, not real authorship. If authorship drives the gain, fresh review should help much less on code the reviewing model did not write. If context drives it, the gain should remain on that code and grow with session length.
 
 If the fresh reviewer wins on both, you have a local reason to keep the split. If it only wins on catches and loses on false alarms, you have a trade-off to argue about.
 
