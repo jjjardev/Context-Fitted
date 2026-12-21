@@ -2,7 +2,7 @@
 
 A coding agent spends twenty turns inside your repo and starts writing code that fits like a local hire. Ask that same agent to review its own diff and it waves through a bug a fresh sub-agent catches in thirty seconds.
 
-That gap is the whole subject of this repo.
+That gap is the whole subject of this repo. The observation is mine and it is anecdotal. What follows is a working model, not a measured result.
 
 ## What context-fitting means
 
@@ -16,14 +16,16 @@ The term borrows from overfitting on purpose. Under-fitted, well-fitted, over-fi
 
 | State | What sits in context | Strength | Failure mode | Good for |
 |---|---|---|---|---|
-| Under-fitted (cold) | System prompt, one file or diff | Objectivity, strict standards | Ignores local idioms, breaks cross-module conventions | Review, security audit, spec checks |
-| Well-fitted (grounded) | Repo map, frozen spec, key interfaces | Architectural alignment, clean reuse | Blind to the repo's own bad patterns | Feature design, scoped implementation |
+| Under-fitted (cold) | System prompt, one file or diff | Distance from local habits, strict standards | Ignores local idioms, breaks cross-module conventions | Review, security audit, spec checks |
+| Well-fitted (grounded) | Repo map, frozen spec, core interfaces | Architectural alignment, clean reuse | Blind to the repo's own bad patterns | Feature design, scoped implementation |
 | Deeply fitted (saturated) | Full traversal, long debug logs | Mastery of tangled cross-file code | Confirmation bias, defends earlier mistakes | Hard multi-file debugging |
 | Over-fitted (pathological) | Failed attempts, stale logs, rationalizations | Almost none | Tunnel vision, patches symptoms | Nothing. Reset the session. |
 
-## Why a fitted agent and a cold agent disagree
+The boundaries are fuzzy. You usually cannot tell which row you are in until something goes wrong, which is why the table is better for diagnosis than for planning. "Cold" also does not mean unbiased. It means less attached to this repo. The model keeps its training priors either way.
 
-Four things cause it, and they stack.
+## Four proposed causes
+
+These are hypotheses about why a fitted agent and a cold agent disagree. None of them is isolated by an experiment here.
 
 A fitted agent treats whatever is already in the repo as law. If every module wraps an odd internal helper, it extends that helper. A cold agent compares against general practice and flags the wrapper. Sometimes the first answer is right, sometimes the second.
 
@@ -32,6 +34,32 @@ The fitted agent also remembers why a weird guard clause exists, because it saw 
 Then there is sunk cost. The agent's own prior reasoning sits in the window, and autoregressive generation treats earlier conclusions as likely premises. It defends the abstraction it wrote this morning.
 
 Attention dilutes last. Long sessions fill the window with local patterns, and the system prompt gets a smaller share of attention with every turn. Repo habits start to outweigh instructions.
+
+## What the evidence says
+
+There is one directly relevant study I know of: "Cross-Context Review: Improving LLM Output Quality by Separating Production and Review Sessions" (Song Tae-Eun, arXiv:2603.12123). Thirty artifacts, 150 planted errors, four review setups, one model, three runs.
+
+What it found, in its updated version:
+
+- A second review in a fresh session beat a second review in the same session. That comparison held across runs (Holm-adjusted p=0.004).
+- A fresh-session review did not clearly beat a single same-session review (p=0.26) or a subagent review that knows the original prompt (p=0.057).
+- Absolute scores were low all around. The best F1 was 28.6%.
+
+The first version of that paper reported wider wins. They came from one run. That is the exact failure mode this repo is about, a session defending its own result, and it is worth saying that the evidence for the whole idea is thinner than the story.
+
+What this does not cover: other models, real bugs rather than planted ones, long multi-file sessions, and anything about "building better features". Nobody has shown that a fitted agent writes better code. Plenty of people suspect it.
+
+## Test it on your repo
+
+The clean version of the experiment:
+
+1. Collect 20 or 30 diffs with known bugs, ideally real ones from your history.
+2. Fix the model, the prompt, the review format, and the temperature.
+3. Review each diff twice: once in the session that produced it, once in a fresh session with only the artifacts.
+4. Run each condition three times.
+5. Count bugs caught and false alarms, and decide those two numbers before you start.
+
+If the fresh reviewer wins on both, you have a local reason to keep the split. If it only wins on catches and loses on false alarms, you have a trade-off to argue about.
 
 ## Four rules
 
@@ -49,7 +77,7 @@ Three failed fixes in a row, growing workarounds, or an agent explaining why the
 
 ### Pick the state on purpose
 
-Cold context for review, security, and spec checks. Grounded context for implementation and refactors. Saturated context only while it is still paying for itself. The window is a setting, not a fate.
+Cold context for review, security, and spec checks. Grounded context for implementation and refactors. Saturated context only while it is still paying for itself. The window is a setting, not a fate. And since the states are hard to measure from the inside, pick by task type rather than by feel.
 
 Those rules are what [AGENTS.md](AGENTS.md) encodes.
 
@@ -60,3 +88,5 @@ Copy [AGENTS.md](AGENTS.md) to the root of a repo you work in with any coding ag
 ## Background
 
 The idea sits next to context engineering, context rot, and multi-agent review patterns. The distinction I care about: those name inputs, decay, or a remedy. Context-fitting names the resulting state of the agent, which is neutral. Local mastery and lost objectivity are the same phenomenon seen from two sides.
+
+None of this is a discovery. It is a label for something people already work around, plus a checklist for acting on it. If the label helps you decide when to open a fresh window, it did its job.

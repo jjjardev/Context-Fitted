@@ -2,7 +2,7 @@
 
 ## Context-fitting protocol
 
-This repo runs an explicit builder/auditor split. Keep local mastery where it helps, and keep objectivity where it matters.
+This repo runs an explicit builder/auditor split. Keep local mastery where it helps, and keep objectivity where it matters. The split is a heuristic drawn from the model in README.md, not a proven rule. Treat it as a default and measure locally.
 
 ### Roles
 
